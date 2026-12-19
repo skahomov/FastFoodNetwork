@@ -31,4 +31,51 @@ class ArchitectureRulesTest {
 		.should().dependOnClassesThat()
 		.resideInAnyPackage("edu.ddd.cp.layered..", "edu.ddd.cp.hexagonal..");
 
+	// Layered slice: web -> application -> infrastructure -> domain, application -> domain.
+
+	@ArchTest
+	static final ArchRule layered_web_does_not_access_infrastructure = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.layered.web..")
+		.should().dependOnClassesThat().resideInAPackage("edu.ddd.cp.layered.infrastructure..");
+
+	@ArchTest
+	static final ArchRule layered_application_does_not_depend_on_web = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.layered.application..")
+		.should().dependOnClassesThat().resideInAPackage("edu.ddd.cp.layered.web..");
+
+	@ArchTest
+	static final ArchRule layered_domain_does_not_depend_on_spring = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.layered.domain..")
+		.should().dependOnClassesThat().resideInAPackage("org.springframework..");
+
+	@ArchTest
+	static final ArchRule layered_infrastructure_does_not_depend_on_web_or_application = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.layered.infrastructure..")
+		.should().dependOnClassesThat()
+		.resideInAnyPackage("edu.ddd.cp.layered.web..", "edu.ddd.cp.layered.application..");
+
+	// Hexagonal slice: domain is pure Java; application depends on ports, not adapters.
+
+	@ArchTest
+	static final ArchRule hexagonal_domain_is_pure_java = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.hexagonal..domain..")
+		.should().dependOnClassesThat()
+		.resideInAnyPackage("org.springframework..", "jakarta.persistence..", "jakarta.validation..",
+				"edu.ddd.cp.hexagonal..application..", "edu.ddd.cp.hexagonal..adapter..");
+
+	@ArchTest
+	static final ArchRule hexagonal_application_does_not_depend_on_adapters = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.hexagonal..application..")
+		.should().dependOnClassesThat().resideInAPackage("edu.ddd.cp.hexagonal..adapter..");
+
+	@ArchTest
+	static final ArchRule inbound_adapters_do_not_depend_on_outbound_adapters = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.hexagonal..adapter.in..")
+		.should().dependOnClassesThat().resideInAPackage("edu.ddd.cp.hexagonal..adapter.out..");
+
+	@ArchTest
+	static final ArchRule outbound_adapters_do_not_depend_on_inbound_adapters = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.hexagonal..adapter.out..")
+		.should().dependOnClassesThat().resideInAPackage("edu.ddd.cp.hexagonal..adapter.in..");
+
 }
