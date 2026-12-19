@@ -19,7 +19,6 @@ import edu.ddd.cp.shared.ui.ArchitectureSection;
 import edu.ddd.cp.shared.ui.inventory.InventoryPageView;
 import edu.ddd.cp.shared.web.Architecture;
 
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -45,11 +44,8 @@ public class LayeredInventoryController {
 
 	private final InventoryService inventoryService;
 
-	private final ResourceLoader resourceLoader;
-
-	public LayeredInventoryController(InventoryService inventoryService, ResourceLoader resourceLoader) {
+	public LayeredInventoryController(InventoryService inventoryService) {
 		this.inventoryService = inventoryService;
-		this.resourceLoader = resourceLoader;
 	}
 
 	@GetMapping({"", "/"})
@@ -66,7 +62,7 @@ public class LayeredInventoryController {
 		model.addAttribute("movements", view.movements());
 		model.addAttribute("counts", view.counts());
 		model.addAttribute("alerts", view.alerts());
-		return resolveView();
+		return VIEW_NAME;
 	}
 
 	@PostMapping("/receipts")
@@ -166,11 +162,6 @@ public class LayeredInventoryController {
 		catch (IllegalArgumentException | NullPointerException ex) {
 			throw new BusinessRuleException("Не выбрано решение по уведомлению");
 		}
-	}
-
-	private String resolveView() {
-		return resourceLoader.getResource("classpath:templates/" + VIEW_NAME + ".html").exists() ? VIEW_NAME
-				: "architecture/section";
 	}
 
 	private InventoryPageView toView(InventoryOverview overview) {

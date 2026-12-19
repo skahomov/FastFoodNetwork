@@ -49,6 +49,14 @@ class ArchitectureRulesTest {
 		.should().dependOnClassesThat().resideInAPackage("org.springframework..");
 
 	@ArchTest
+	static final ArchRule layered_domain_does_not_depend_on_outer_layers = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.layered.domain..")
+		.should().dependOnClassesThat()
+		.resideInAnyPackage("edu.ddd.cp.layered.web..", "edu.ddd.cp.layered.application..",
+				"edu.ddd.cp.layered.infrastructure..", "edu.ddd.cp.config..", "edu.ddd.cp.shared.analytics..",
+				"edu.ddd.cp.shared.web..", "edu.ddd.cp.shared.ui..", "edu.ddd.cp.shared.demo..");
+
+	@ArchTest
 	static final ArchRule layered_infrastructure_does_not_depend_on_web_or_application = noClasses()
 		.that().resideInAPackage("edu.ddd.cp.layered.infrastructure..")
 		.should().dependOnClassesThat()
@@ -62,6 +70,20 @@ class ArchitectureRulesTest {
 		.should().dependOnClassesThat()
 		.resideInAnyPackage("org.springframework..", "jakarta.persistence..", "jakarta.validation..",
 				"edu.ddd.cp.hexagonal..application..", "edu.ddd.cp.hexagonal..adapter..");
+
+	@ArchTest
+	static final ArchRule hexagonal_domain_does_not_depend_on_infrastructure_helpers = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.hexagonal..domain..")
+		.should().dependOnClassesThat()
+		.resideInAnyPackage("edu.ddd.cp.config..", "edu.ddd.cp.shared.analytics..", "edu.ddd.cp.shared.web..",
+				"edu.ddd.cp.shared.ui..", "edu.ddd.cp.shared.demo..", "edu.ddd.cp.layered..");
+
+	@ArchTest
+	static final ArchRule hexagonal_application_does_not_depend_on_infrastructure_helpers = noClasses()
+		.that().resideInAPackage("edu.ddd.cp.hexagonal..application..")
+		.should().dependOnClassesThat()
+		.resideInAnyPackage("edu.ddd.cp.config..", "edu.ddd.cp.shared.analytics..", "edu.ddd.cp.shared.web..",
+				"edu.ddd.cp.shared.ui..", "edu.ddd.cp.shared.demo..", "edu.ddd.cp.layered..");
 
 	@ArchTest
 	static final ArchRule hexagonal_application_does_not_depend_on_adapters = noClasses()

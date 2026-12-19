@@ -21,6 +21,11 @@ public class ProductStockPersistenceAdapter implements ProductStockRepository {
 	}
 
 	@Override
+	public Optional<ProductStock> findById(UUID id) {
+		return repository.findById(id).map(InventoryPersistenceMapper::toDomain);
+	}
+
+	@Override
 	public Optional<ProductStock> findByIdForUpdate(UUID id) {
 		return repository.lockById(id).map(InventoryPersistenceMapper::toDomain);
 	}

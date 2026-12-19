@@ -24,7 +24,6 @@ import edu.ddd.cp.shared.ui.ArchitectureSection;
 import edu.ddd.cp.shared.ui.inventory.InventoryPageView;
 import edu.ddd.cp.shared.web.Architecture;
 
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -60,19 +59,16 @@ public class HexagonalInventoryController {
 
 	private final QueryInventoryUseCase queryInventoryUseCase;
 
-	private final ResourceLoader resourceLoader;
-
 	public HexagonalInventoryController(ReceiveStockUseCase receiveStockUseCase,
 			ConsumeStockUseCase consumeStockUseCase, WriteOffExpiredUseCase writeOffExpiredUseCase,
 			ManageInventoryCountUseCase inventoryCountUseCase, DecideStockAlertUseCase decideStockAlertUseCase,
-			QueryInventoryUseCase queryInventoryUseCase, ResourceLoader resourceLoader) {
+			QueryInventoryUseCase queryInventoryUseCase) {
 		this.receiveStockUseCase = receiveStockUseCase;
 		this.consumeStockUseCase = consumeStockUseCase;
 		this.writeOffExpiredUseCase = writeOffExpiredUseCase;
 		this.inventoryCountUseCase = inventoryCountUseCase;
 		this.decideStockAlertUseCase = decideStockAlertUseCase;
 		this.queryInventoryUseCase = queryInventoryUseCase;
-		this.resourceLoader = resourceLoader;
 	}
 
 	@GetMapping({"", "/"})
@@ -89,7 +85,7 @@ public class HexagonalInventoryController {
 		model.addAttribute("movements", view.movements());
 		model.addAttribute("counts", view.counts());
 		model.addAttribute("alerts", view.alerts());
-		return resolveView();
+		return VIEW_NAME;
 	}
 
 	@PostMapping("/receipts")
@@ -190,11 +186,6 @@ public class HexagonalInventoryController {
 		catch (IllegalArgumentException | NullPointerException ex) {
 			throw new BusinessRuleException("Не выбрано решение по уведомлению");
 		}
-	}
-
-	private String resolveView() {
-		return resourceLoader.getResource("classpath:templates/" + VIEW_NAME + ".html").exists() ? VIEW_NAME
-				: "architecture/section";
 	}
 
 	private InventoryPageView toView(InventoryOverview overview) {

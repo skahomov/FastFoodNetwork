@@ -22,6 +22,8 @@
                th:href="${activeArch.sectionPath(s.slug())}"
                th:classappend="${currentPath.equals(activeArch.sectionPath(s.slug()))} ? 'is-current' : ''"
                th:text="${s.title()}">Раздел</a>
+            <a th:href="@{/report/completed-orders}" href="/report/completed-orders"
+               th:classappend="${currentPath.startsWith('/report')} ? 'is-current' : ''">Отчёт</a>
         </nav>
 
         <div class="arch-tabs" aria-label="Переключатель архитектур">

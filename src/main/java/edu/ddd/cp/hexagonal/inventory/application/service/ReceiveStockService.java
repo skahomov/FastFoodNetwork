@@ -64,6 +64,9 @@ public class ReceiveStockService implements ReceiveStockUseCase {
 				if (!existing.get().productId().equals(product.id())) {
 					throw new BusinessRuleException("Строка поставки относится к другому продукту");
 				}
+				if (!existing.get().expiryDate().equals(command.expiryDate())) {
+					throw new BusinessRuleException("Строка поставки уже принята с другим сроком годности");
+				}
 				return existing.get().id();
 			}
 		}

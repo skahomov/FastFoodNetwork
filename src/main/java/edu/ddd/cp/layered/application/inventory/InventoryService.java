@@ -15,6 +15,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import edu.ddd.cp.layered.application.purchasing.PurchaseOrderService;
+import edu.ddd.cp.layered.domain.inventory.AlertDecision;
 import edu.ddd.cp.layered.domain.inventory.FefoConsumption;
 import edu.ddd.cp.layered.domain.inventory.InventoryCount;
 import edu.ddd.cp.layered.domain.inventory.InventoryCountLine;
@@ -56,15 +58,19 @@ public class InventoryService {
 
 	private final RestaurantCalendar calendar;
 
+	private final PurchaseOrderService purchaseOrderService;
+
 	public InventoryService(ProductRepository productRepository, StockBatchRepository stockBatchRepository,
 			StockMovementRepository stockMovementRepository, InventoryCountRepository inventoryCountRepository,
-			StockAlertRepository stockAlertRepository, RestaurantCalendar calendar) {
+			StockAlertRepository stockAlertRepository, RestaurantCalendar calendar,
+			PurchaseOrderService purchaseOrderService) {
 		this.productRepository = productRepository;
 		this.stockBatchRepository = stockBatchRepository;
 		this.stockMovementRepository = stockMovementRepository;
 		this.inventoryCountRepository = inventoryCountRepository;
 		this.stockAlertRepository = stockAlertRepository;
 		this.calendar = calendar;
+		this.purchaseOrderService = purchaseOrderService;
 	}
 
 	@Transactional
@@ -85,6 +91,9 @@ public class InventoryService {
 			if (existing.isPresent()) {
 				if (!existing.get().getProductId().equals(product.getId())) {
 					throw new BusinessRuleException("Строка поставки относится к другому продукту");
+				}
+				if (!existing.get().getExpiryDate().equals(command.expiryDate())) {
+					throw new BusinessRuleException("Строка поставки уже принята с другим сроком годности");
 				}
 				return existing.get().getId();
 			}
@@ -263,6 +272,13 @@ public class InventoryService {
 			.orElseThrow(() -> new BusinessRuleException("Уведомление о дефиците не найдено"));
 		alert.decide(command.decision(), command.comment());
 		stockAlertRepository.save(alert);
+		if (alert.getDecision() == AlertDecision.PURCHASE) {
+			Product product = productRepository.findById(alert.getProductId())
+				.orElseThrow(() -> new BusinessRuleException("Продукт уведомления не найден"));
+			BigDecimal suggestedQuantity = product.getCriticalLevel().signum() > 0 ? product.getCriticalLevel()
+					: BigDecimal.ONE;
+			purchaseOrderService.createDraftFromAlert(product.getId(), suggestedQuantity, null);
+		}
 	}
 
 	@Transactional(readOnly = true)

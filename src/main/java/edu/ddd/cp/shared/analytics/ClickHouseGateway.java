@@ -27,7 +27,7 @@ import org.springframework.util.StreamUtils;
  * Spring DataSource bean: the primary DataSource belongs to PostgreSQL/JPA.
  */
 @Component
-public class ClickHouseGateway {
+public class ClickHouseGateway implements AnalyticsFactSink {
 
 	private static final String COMPLETED_ORDERS_SQL = """
 			SELECT count() AS orders_count,
@@ -37,9 +37,16 @@ public class ClickHouseGateway {
 			  AND completed_at <  fromUnixTimestamp64Milli(?)
 			""";
 
+	private static final String INSERT_FACT_SQL = """
+			INSERT INTO completed_order_facts
+			    (order_id, completed_at, amount, currency, source_architecture, event_id)
+			VALUES (CAST(? AS UUID), fromUnixTimestamp64Milli(?), ?, ?, ?, CAST(? AS UUID))
+			""";
+
 	private final HikariDataSource dataSource;
 	private final ResourceLoader resourceLoader;
 	private final String schemaLocation;
+	private volatile boolean schemaReady;
 
 	public ClickHouseGateway(ClickHouseProperties properties, ResourceLoader resourceLoader) {
 		HikariConfig config = new HikariConfig();
@@ -57,7 +64,15 @@ public class ClickHouseGateway {
 		this.schemaLocation = properties.schemaLocation();
 	}
 
-	public void ensureSchema() {
+	/**
+	 * Creates the analytics table if it does not exist yet. The method is idempotent and
+	 * caches a successful initialization; a failed insert or an explicit call clears the
+	 * flag so the next delivery attempt recreates the schema after ClickHouse recovers.
+	 */
+	public synchronized void ensureSchema() {
+		if (schemaReady) {
+			return;
+		}
 		Resource resource = resourceLoader.getResource(schemaLocation);
 		String script;
 		try {
@@ -70,8 +85,10 @@ public class ClickHouseGateway {
 			for (String sql : splitStatements(script)) {
 				statement.execute(sql);
 			}
+			schemaReady = true;
 		}
 		catch (SQLException ex) {
+			schemaReady = false;
 			throw new ClickHouseUnavailableException("ClickHouse недоступен при инициализации схемы", ex);
 		}
 	}
@@ -92,6 +109,53 @@ public class ClickHouseGateway {
 		}
 		catch (SQLException ex) {
 			throw new ClickHouseUnavailableException("Не удалось выполнить запрос к ClickHouse", ex);
+		}
+	}
+
+	@Override
+	public void insertCompletedOrderFact(OutboxEvent event) {
+		ensureSchema();
+		try (Connection connection = dataSource.getConnection();
+				PreparedStatement statement = connection.prepareStatement(INSERT_FACT_SQL)) {
+			statement.setString(1, event.orderId().toString());
+			statement.setLong(2, event.completedAt().toEpochMilli());
+			statement.setBigDecimal(3, event.amount());
+			statement.setString(4, event.currency());
+			statement.setString(5, event.sourceArchitecture());
+			statement.setString(6, event.id().toString());
+			statement.executeUpdate();
+		}
+		catch (SQLException ex) {
+			// The table may have been dropped or ClickHouse may have restarted without it:
+			// force schema initialization before the next delivery attempt.
+			schemaReady = false;
+			throw new ClickHouseUnavailableException("Не удалось сохранить факт заказа в ClickHouse", ex);
+		}
+	}
+
+	/**
+	 * Test helper that drops the analytical table to reproduce a ClickHouse instance that
+	 * was unavailable during application startup.
+	 */
+	public void dropCompletedOrdersTable() {
+		try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+			statement.execute("DROP TABLE IF EXISTS completed_order_facts");
+			schemaReady = false;
+		}
+		catch (SQLException ex) {
+			throw new ClickHouseUnavailableException("Не удалось удалить витрину ClickHouse", ex);
+		}
+	}
+
+	/**
+	 * Test helper that clears the analytical table between integration scenarios.
+	 */
+	public void clearCompletedOrders() {
+		try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+			statement.execute("TRUNCATE TABLE completed_order_facts");
+		}
+		catch (SQLException ex) {
+			throw new ClickHouseUnavailableException("Не удалось очистить витрину ClickHouse", ex);
 		}
 	}
 

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="${section.title()} + ' — ' + ${arch.displayName()}">Склад — FastFood Network</title>
+</head>
+<body>
+<main class="page">
+    <nav class="breadcrumbs" aria-label="Навигация">
+        <a th:href="${arch.path()}" th:text="${arch.displayName()}">Архитектура</a>
+        <span>/</span>
+        <span th:text="${section.title()}">Склад</span>
+    </nav>
+
+    <section class="page-head">
+        <div>
+            <p class="eyebrow" th:text="${arch.styleName()} + ' · Inventory'">Layered Architecture · Inventory</p>
+            <h1 th:text="${section.title()}">Склад</h1>
+            <p class="lead">
+                Партии со сроками годности, расход по FEFO, списание просрочки, инвентаризация
+                и уведомления о критическом запасе. Доступный остаток считается по партиям,
+                срок годности которых ещё не истёк.
+            </p>
+        </div>
+        <div class="status-badge">
+            <span>Дата ресторана</span>
+            <strong th:text="${inventory.today()}">2026-01-01</strong>
+        </div>
+    </section>
+
+    <section class="section section--tight">
+        <div class="grid grid--3">
+            <article class="card form-card">
+                <h3>Поступление партии</h3>
+                <p class="muted">Приёмка создаёт партию, движение RECEIPT и увеличивает версию запаса продукта.</p>
+                <form method="post" th:action="${basePath + '/inventory/receipts'}" class="form-grid">
+                    <label class="field field--wide">
+                        <span>Продукт</span>
+                        <select name="productId" required>
+                            <option value="">— выберите продукт —</option>
+                            <option th:each="product : ${inventory.products}"
+                                    th:value="${product.id}"
+                                    th:text="${product.name + ' (' + product.unit + ', критический запас ' + #numbers.formatDecimal(product.criticalLevel, 1, 3) + ')'}">
+                                Продукт
+                            </option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Количество</span>
+                        <input type="number" name="quantity" min="0.001" step="0.001" value="10" required>
+                    </label>
+                    <label class="field">
+                        <span>Срок годности</span>
+                        <input type="date" name="expiryDate" th:value="${inventory.today().plusDays(7)}" required>
+                    </label>
+                    <label class="field field--wide">
+                        <span>ID строки поставки <small>(необязательно, для идемпотентности)</small></span>
+                        <input type="text" name="purchaseOrderLineId" placeholder="UUID строки заказа поставщику">
+                    </label>
+                    <div class="field--wide">
+                        <button class="btn btn--primary" type="submit">Оприходовать партию</button>
+                    </div>
+                </form>
+            </article>
+
+            <article class="card form-card">
+                <h3>Расход по FEFO</h3>
+                <p class="muted">Сначала списываются партии с ближайшим сроком годности среди пригодных к использованию.</p>
+                <form method="post" th:action="${basePath + '/inventory/consumption'}" class="form-grid">
+                    <label class="field field--wide">
+                        <span>Продукт</span>
+                        <select name="productId" required>
+                            <option value="">— выберите продукт —</option>
+                            <option th:each="product : ${inventory.products}"
+                                    th:value="${product.id}"
+                                    th:text="${product.name + ' · доступно ' + #numbers.formatDecimal(product.available, 1, 3) + ' ' + product.unit}">
+                                Продукт
+                            </option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Количество</span>
+                        <input type="number" name="quantity" min="0.001" step="0.001" value="1" required>
+                    </label>
+                    <label class="field">
+                        <span>Причина <small>(UUID)</small></span>
+                        <input type="text" name="causeId" placeholder="необязательно">
+                    </label>
+                    <div class="field--wide">
+                        <button class="btn btn--dark" type="submit">Списать по FEFO</button>
+                    </div>
+                </form>
+            </article>
+
+            <article class="card form-card">
+                <h3>Просрочка и инвентаризация</h3>
+                <p class="muted">Списание просрочки идемпотентно. Инвентаризация фиксирует снимок партий и версию запаса.</p>
+                <div class="stack">
+                    <form method="post" th:action="${basePath + '/inventory/expiry-writeoff'}">
+                        <button class="btn btn--ghost btn--wide" type="submit">Списать просроченные партии</button>
+                    </form>
+                    <form method="post" th:action="${basePath + '/inventory/counts'}">
+                        <button class="btn btn--ghost btn--wide" type="submit">Начать инвентаризацию</button>
+                    </form>
+                </div>
+                <p class="muted">При проведении инвентаризации версия запаса сверяется со снимком. Если остаток изменился после подсчёта, корректировка отклоняется и требуется пересчёт.</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section__head">
+            <div>
+                <p class="eyebrow">Контроль дефицита</p>
+                <h2>Уведомления о критическом запасе</h2>
+            </div>
+            <p class="section__note">Уведомление открывается, когда доступный остаток становится не больше критического уровня. Решение менеджера сохраняется.</p>
+        </div>
+
+        <div class="empty-state empty-state--compact" th:if="${#lists.isEmpty(inventory.alerts)}">
+            <h3>Уведомлений пока нет</h3>
+            <p>Как только доступный остаток продукта опустится до критического уровня или ниже, здесь появится уведомление.</p>
+        </div>
+
+        <div class="stack" th:unless="${#lists.isEmpty(inventory.alerts)}">
+            <article class="card alert-card"
+                     th:each="alert : ${inventory.alerts}"
+                     th:classappend="${alert.status == 'OPEN'} ? ' alert-card--open' : ''">
+                <div class="alert-card__head">
+                    <div>
+                        <div class="alert-card__title">
+                            <h3 th:text="${alert.productName}">Продукт</h3>
+                            <span class="badge badge--danger" th:if="${alert.status == 'OPEN'}">OPEN · требуется решение</span>
+                            <span class="badge badge--muted" th:if="${alert.status == 'DECIDED'}">DECIDED · решение принято</span>
+                            <span class="badge badge--success" th:if="${alert.status == 'CLOSED'}">CLOSED · запас восстановлен</span>
+                        </div>
+                        <p class="muted">
+                            Доступно:
+                            <strong th:text="${#numbers.formatDecimal(alert.available, 1, 3) + ' ' + alert.unit}">0</strong>,
+                            критический уровень:
+                            <strong th:text="${#numbers.formatDecimal(alert.criticalLevel, 1, 3) + ' ' + alert.unit}">0</strong>.
+                            Открыто: <span th:text="${alert.openedAt}">—</span>
+                            <span th:if="${alert.closedAt != null}">, закрыто: <span th:text="${alert.closedAt}">—</span></span>
+                        </p>
+                    </div>
+                    <span class="tag tag--muted" th:text="${alert.id}">id</span>
+                </div>
+
+                <div class="alert-card__actions" th:if="${alert.status == 'OPEN'}">
+                    <form method="post"
+                          th:action="${basePath + '/inventory/alerts/' + alert.id + '/decision'}"
+                          class="inline-form">
+                        <input type="hidden" name="decision" value="PURCHASE">
+                        <button class="btn btn--primary" type="submit">Создать черновик закупки</button>
+                    </form>
+                    <form method="post"
+                          th:action="${basePath + '/inventory/alerts/' + alert.id + '/decision'}"
+                          class="inline-form inline-form--grow">
+                        <input type="hidden" name="decision" value="DEFER">
+                        <input type="text" name="comment" placeholder="Комментарий к решению «Отложить»" required>
+                        <button class="btn btn--ghost" type="submit">Отложить</button>
+                    </form>
+                </div>
+
+                <div class="decision-note" th:if="${alert.status != 'OPEN'}">
+                    <span th:if="${alert.decision == 'PURCHASE'}">Решение: <strong>создать черновик закупки</strong></span>
+                    <span th:if="${alert.decision == 'DEFER'}">Решение: <strong>отложить</strong></span>
+                    <span th:if="${alert.decision == null}">Решение не принималось</span>
+                    <span th:if="${alert.decisionComment != null}"> — <span th:text="${alert.decisionComment}">комментарий</span></span>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section__head">
+            <div>
+                <p class="eyebrow">Справочник и остатки</p>
+                <h2>Продукты и доступный остаток</h2>
+            </div>
+        </div>
+        <div class="table-wrap card">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Продукт</th>
+                    <th>Ед.</th>
+                    <th class="num">Доступно</th>
+                    <th class="num">Всего в партиях</th>
+                    <th class="num">Критический уровень</th>
+                    <th class="num">Версия</th>
+                    <th>Статус</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="product : ${inventory.products}">
+                    <td><strong th:text="${product.name}">Продукт</strong></td>
+                    <td th:text="${product.unit}">kg</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(product.available, 1, 3)}">0</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(product.totalRemaining, 1, 3)}">0</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(product.criticalLevel, 1, 3)}">0</td>
+                    <td class="num" th:text="${product.stockVersion}">0</td>
+                    <td>
+                        <span class="badge badge--danger" th:if="${product.lowStock}">≤ критического</span>
+                        <span class="badge badge--success" th:unless="${product.lowStock}">в норме</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section__head">
+            <div>
+                <p class="eyebrow">Инвентаризация</p>
+                <h2>Подсчёт и корректировка</h2>
+            </div>
+        </div>
+
+        <div class="empty-state empty-state--compact" th:if="${#lists.isEmpty(inventory.counts)}">
+            <h3>Инвентаризаций ещё не было</h3>
+            <p>Нажмите «Начать инвентаризацию», чтобы зафиксировать снимок остатков партий.</p>
+        </div>
+
+        <div class="stack" th:unless="${#lists.isEmpty(inventory.counts)}">
+            <article class="card count-card" th:each="count : ${inventory.counts}">
+                <div class="card-head">
+                    <div>
+                        <h3>
+                            <span th:text="${count.status == 'IN_PROGRESS' ? 'Открытая инвентаризация' : (count.status == 'APPLIED' ? 'Проведённая инвентаризация' : 'Устаревшая инвентаризация')}">Инвентаризация</span>
+                            <span class="badge badge--muted" th:text="${count.status}">IN_PROGRESS</span>
+                        </h3>
+                        <p class="muted">
+                            Начата: <span th:text="${count.createdAt}">—</span>
+                            <span th:if="${count.completedAt != null}"> · завершена: <span th:text="${count.completedAt}">—</span></span>
+                        </p>
+                    </div>
+                    <span class="tag tag--muted" th:text="${count.id}">id</span>
+                </div>
+
+                <form method="post" th:if="${count.status == 'IN_PROGRESS'}"
+                      th:action="${basePath + '/inventory/counts/' + count.id + '/apply'}">
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th>Партия / продукт</th>
+                                <th class="num">Снимок остатка</th>
+                                <th class="num">Версия запаса</th>
+                                <th class="num">Фактически подсчитано</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="line : ${count.lines}">
+                                <td>
+                                    <input type="hidden" name="batchId" th:value="${line.batchId}">
+                                    <strong th:text="${line.productName}">Продукт</strong>
+                                    <div class="mono muted" th:text="${line.batchId}">batch</div>
+                                </td>
+                                <td class="num" th:text="${#numbers.formatDecimal(line.snapshotQty, 1, 3)}">0</td>
+                                <td class="num" th:text="${line.stockVersion}">0</td>
+                                <td class="num">
+                                    <input class="input-inline" type="number" name="countedQty"
+                                           min="0" step="0.001"
+                                           th:value="${line.countedQty}" required>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn btn--primary" type="submit">Провести инвентаризацию</button>
+                        <span class="muted">Если запас изменился после снимка, корректировка будет отклонена.</span>
+                    </div>
+                </form>
+
+                <div class="table-wrap" th:if="${count.status != 'IN_PROGRESS'}">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Партия / продукт</th>
+                            <th class="num">Снимок</th>
+                            <th class="num">Подсчитано</th>
+                            <th class="num">Расхождение</th>
+                            <th class="num">Версия</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="line : ${count.lines}">
+                            <td>
+                                <strong th:text="${line.productName}">Продукт</strong>
+                                <div class="mono muted" th:text="${line.batchId}">batch</div>
+                            </td>
+                            <td class="num" th:text="${#numbers.formatDecimal(line.snapshotQty, 1, 3)}">0</td>
+                            <td class="num" th:text="${#numbers.formatDecimal(line.countedQty, 1, 3)}">0</td>
+                            <td class="num" th:text="${#numbers.formatDecimal(line.delta, 1, 3)}">0</td>
+                            <td class="num" th:text="${line.stockVersion}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section__head">
+            <div>
+                <p class="eyebrow">Партии</p>
+                <h2>Партии запаса и сроки годности</h2>
+            </div>
+        </div>
+        <div class="empty-state empty-state--compact" th:if="${#lists.isEmpty(inventory.batches)}">
+            <h3>Партий пока нет</h3>
+            <p>Оформите поступление или примите заказ поставщику, чтобы создать первую партию.</p>
+        </div>
+        <div class="table-wrap card" th:unless="${#lists.isEmpty(inventory.batches)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Продукт</th>
+                    <th class="num">Получено</th>
+                    <th class="num">Остаток</th>
+                    <th>Срок годности</th>
+                    <th>Получена</th>
+                    <th>Статус</th>
+                    <th>Строка поставки</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="batch : ${inventory.batches}">
+                    <td>
+                        <strong th:text="${batch.productName}">Продукт</strong>
+                        <div class="mono muted" th:text="${batch.id}">batch</div>
+                    </td>
+                    <td class="num" th:text="${#numbers.formatDecimal(batch.quantityReceived, 1, 3)}">0</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(batch.quantityRemaining, 1, 3)}">0</td>
+                    <td th:text="${batch.expiryDate}">2026-01-01</td>
+                    <td th:text="${batch.receivedAt}">—</td>
+                    <td>
+                        <span class="badge badge--danger" th:if="${batch.expired}">просрочена</span>
+                        <span class="badge badge--success" th:if="${!batch.expired and batch.available and batch.quantityRemaining.signum() > 0}">доступна</span>
+                        <span class="badge badge--muted" th:if="${!batch.expired and batch.quantityRemaining.signum() == 0}">израсходована</span>
+                    </td>
+                    <td class="mono" th:text="${batch.purchaseOrderLineId != null ? batch.purchaseOrderLineId : '—'}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section__head">
+            <div>
+                <p class="eyebrow">Журнал</p>
+                <h2>Движения запаса</h2>
+            </div>
+        </div>
+        <div class="empty-state empty-state--compact" th:if="${#lists.isEmpty(inventory.movements)}">
+            <h3>Движений пока нет</h3>
+            <p>Каждое изменение остатка отражается в журнале движений.</p>
+        </div>
+        <div class="table-wrap card" th:unless="${#lists.isEmpty(inventory.movements)}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Время</th>
+                    <th>Продукт</th>
+                    <th>Операция</th>
+                    <th class="num">Изменение</th>
+                    <th>Партия</th>
+                    <th>Причина / документ</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="movement : ${inventory.movements}">
+                    <td th:text="${movement.occurredAt}">—</td>
+                    <td th:text="${movement.productName}">Продукт</td>
+                    <td><span class="badge badge--muted" th:text="${movement.kind}">RECEIPT</span></td>
+                    <td class="num">
+                        <strong th:classappend="${movement.quantityDelta.signum() > 0} ? 'delta-plus' : 'delta-minus'"
+                                th:text="${#numbers.formatDecimal(movement.quantityDelta, 1, 3)}">0</strong>
+                    </td>
+                    <td class="mono" th:text="${movement.batchId}">batch</td>
+                    <td class="mono" th:text="${movement.causeId != null ? movement.causeId : '—'}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>
