@@ -1,0 +1,8 @@
+.git
+.gitignore
+.idea
+target
+*.iml
+*.pdf
+README.md
+plan.md

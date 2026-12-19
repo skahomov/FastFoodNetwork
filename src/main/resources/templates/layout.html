@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${title}">FastFood Network</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar__inner">
+        <a class="brand" th:href="@{/}" href="/">
+            <span class="brand__mark">FF</span>
+            <span class="brand__text">
+                <strong th:text="${restaurantName}">FastFood Network</strong>
+                <small>DDD course project</small>
+            </span>
+        </a>
+
+        <nav class="main-nav" th:if="${activeArch != null}" aria-label="Разделы">
+            <a th:each="s : ${navSections}"
+               th:href="${activeArch.sectionPath(s.slug())}"
+               th:classappend="${currentPath.equals(activeArch.sectionPath(s.slug()))} ? 'is-current' : ''"
+               th:text="${s.title()}">Раздел</a>
+        </nav>
+
+        <div class="arch-tabs" aria-label="Переключатель архитектур">
+            <a th:href="${layeredUrl}"
+               th:classappend="${activeArch != null and activeArch.slug() == 'layered'} ? 'is-active' : ''">Слоистая</a>
+            <a th:href="${hexagonalUrl}"
+               th:classappend="${activeArch != null and activeArch.slug() == 'hexagonal'} ? 'is-active' : ''">Гексагональная</a>
+        </div>
+    </div>
+
+    <div class="switch-strip" th:if="${switchUrl != null}">
+        <div class="switch-strip__inner">
+            <span>
+                Открыта реализация:
+                <strong th:text="${activeArch.displayName}">Слоистая</strong>
+                <em th:text="${activeArch.styleName}">Layered Architecture</em>
+            </span>
+            <a class="switch-btn" th:href="${switchUrl}" title="Открыть эту же страницу в другой архитектуре">
+                Переключить на <strong th:text="${switchArch.displayName}">Гексагональная</strong>
+            </a>
+        </div>
+    </div>
+</header>
+
+<div class="flash-area" th:if="${successMessage != null or errorMessage != null}">
+    <div class="flash flash--success" th:if="${successMessage != null}" th:text="${successMessage}">Успех</div>
+    <div class="flash flash--error" th:if="${errorMessage != null}" th:text="${errorMessage}">Ошибка</div>
+</div>
+
+<main class="page" th:replace="${content}">
+    <p>Содержимое страницы</p>
+</main>
+
+<footer class="footer">
+    <div class="footer__inner">
+        <span th:text="${restaurantName} + ' · учебный проект по предметно-ориентированному проектированию'">FastFood Network</span>
+        <span>Часовой пояс ресторана: <strong th:text="${restaurantZone}">Europe/Moscow</strong></span>
+    </div>
+</footer>
+</body>
+</html>

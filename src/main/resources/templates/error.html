@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ошибка — FastFood Network</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+</head>
+<body>
+<main class="page error-page">
+    <div class="card empty-state">
+        <div class="empty-state__icon" th:text="${status != null ? status : 'Ошибка'}">Ошибка</div>
+        <h1>Страница недоступна</h1>
+        <p th:text="${status == 404 ? 'Запрошенная страница не найдена. Проверьте адрес или вернитесь на главную.' : 'Не удалось открыть страницу. Попробуйте вернуться на главную и повторить действие.'}">
+            Не удалось открыть страницу.
+        </p>
+        <div class="empty-state__actions">
+            <a class="btn btn--primary" th:href="@{/}" href="/">На главную</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

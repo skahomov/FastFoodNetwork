@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="${section.title()} + ' — ' + ${pageTitle}">Раздел — FastFood Network</title>
+</head>
+<body>
+<main class="page">
+    <nav class="breadcrumbs" aria-label="Навигация">
+        <a th:href="${arch.path()}" th:text="${arch.displayName()}">Архитектура</a>
+        <span>/</span>
+        <span th:text="${section.title()}">Раздел</span>
+    </nav>
+
+    <section class="page-head">
+        <div>
+            <p class="eyebrow" th:text="${arch.styleName()} + ' · ' + ${section.contextName()}">Layered Architecture · Inventory</p>
+            <h1 th:text="${section.title()}">Склад</h1>
+            <p class="lead" th:text="${section.description()}">Описание раздела.</p>
+        </div>
+        <div class="status-badge">
+            <span>Планируемый этап</span>
+            <strong th:text="${section.milestone()}">M1</strong>
+        </div>
+    </section>
+
+    <div class="empty-state">
+        <div class="empty-state__icon">M0</div>
+        <h2>Раздел ещё не реализован</h2>
+        <p>
+            Сейчас готов каркас приложения: навигация, база данных, аналитический контур и тесты архитектуры.
+            Сценарии раздела <strong th:text="${section.title()}">Склад</strong> появятся на этапе
+            <strong th:text="${section.milestone()}">M1</strong>.
+        </p>
+        <div class="empty-state__actions">
+            <a class="btn btn--primary" th:href="${arch.path()}">← Вернуться к обзору архитектуры</a>
+            <a class="btn btn--ghost" th:href="${arch.other().sectionPath(section.slug())}">
+                Открыть раздел в режиме «<span th:text="${arch.other().displayName()}">другая</span>»
+            </a>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="card info-card">
+            <h3>Что появится в разделе</h3>
+            <ul class="plain-list">
+                <li>Экран списка и карточка объекта с действиями по бизнес-правилам.</li>
+                <li>Серверная валидация команд и понятные сообщения об ошибках.</li>
+                <li>Автоматизированные тесты сценария и ограничений.</li>
+                <li>Работа с тем же состоянием после переключения архитектуры.</li>
+            </ul>
+        </div>
+    </section>
+</main>
+</body>
+</html>

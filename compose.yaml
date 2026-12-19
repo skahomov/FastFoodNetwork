@@ -1,0 +1,62 @@
+name: fastfood-network
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fastfood
+      POSTGRES_USER: fastfood
+      POSTGRES_PASSWORD: fastfood
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fastfood -d fastfood"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8.33-alpine
+    environment:
+      CLICKHOUSE_DB: fastfood
+      CLICKHOUSE_USER: fastfood
+      CLICKHOUSE_PASSWORD: fastfood
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8123:8123"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user fastfood --password fastfood --query 'SELECT 1' >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      DB_URL: jdbc:postgresql://postgres:5432/fastfood
+      DB_USER: fastfood
+      DB_PASSWORD: fastfood
+      CLICKHOUSE_URL: jdbc:ch://clickhouse:8123/fastfood
+      CLICKHOUSE_USER: fastfood
+      CLICKHOUSE_PASSWORD: fastfood
+      RESTAURANT_TIMEZONE: Europe/Moscow
+      THYMELEAF_CACHE: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  clickhouse-data:
