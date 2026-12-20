@@ -44,37 +44,39 @@ class ApplicationIT {
 	}
 
 	@Test
-	void landingPageOffersBothArchitecturesAndReport() throws Exception {
+	void landingPageOffersWorkingSectionsAndReport() throws Exception {
 		mockMvc.perform(get("/"))
 			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("Выберите архитектуру")))
-			.andExpect(content().string(containsString("Слоистая архитектура")))
-			.andExpect(content().string(containsString("Гексагональная архитектура")))
-			.andExpect(content().string(containsString("/report/completed-orders")));
+			.andExpect(content().string(containsString("Склад")))
+			.andExpect(content().string(containsString("Закупки")))
+			.andExpect(content().string(containsString("Заказы")))
+			.andExpect(content().string(containsString("Кухня")))
+			.andExpect(content().string(containsString("/report/completed-orders")))
+			.andExpect(content().string(not(containsString("M0–M4"))));
 	}
 
 	@Test
-	void layeredAndHexagonalSlicesExposeTheSameSections() throws Exception {
+	void layeredAndHexagonalRootsOpenInventory() throws Exception {
 		mockMvc.perform(get("/layered"))
-			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("Layered Architecture")))
-			.andExpect(content().string(containsString("/layered/inventory")));
+			.andExpect(status().is3xxRedirection())
+			.andExpect(content().string(""));
 
 		mockMvc.perform(get("/hexagonal"))
-			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("Hexagonal Architecture")))
-			.andExpect(content().string(containsString("/hexagonal/orders")));
+			.andExpect(status().is3xxRedirection());
 	}
 
 	@Test
-	void switcherPreservesSectionPathAndQueryString() throws Exception {
-		mockMvc.perform(get("/layered/inventory?from=2026-01-01"))
+	void workingPagesDoNotExposeArchitectureOrMilestones() throws Exception {
+		mockMvc.perform(get("/layered/inventory"))
 			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("/hexagonal/inventory?from=2026-01-01")));
+			.andExpect(content().string(containsString("Остатки продуктов")))
+			.andExpect(content().string(not(containsString("Layered Architecture"))))
+			.andExpect(content().string(not(containsString("M0–M4"))));
 
-		mockMvc.perform(get("/hexagonal/orders?status=DRAFT"))
+		mockMvc.perform(get("/hexagonal/orders"))
 			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("/layered/orders?status=DRAFT")));
+			.andExpect(content().string(containsString("Список заказов")))
+			.andExpect(content().string(not(containsString("Гексагональная"))));
 	}
 
 	@Test
@@ -94,7 +96,7 @@ class ApplicationIT {
 		mockMvc.perform(get("/report/completed-orders"))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("Выданные заказы")))
-			.andExpect(content().string(containsString("Состояние синхронизации")))
+			.andExpect(content().string(containsString("Состояние данных")))
 			.andExpect(content().string(not(containsString("Отчёт временно недоступен"))));
 	}
 

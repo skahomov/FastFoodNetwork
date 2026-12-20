@@ -2,6 +2,8 @@ package edu.ddd.cp.layered.web.inventory;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -165,6 +167,11 @@ public class LayeredInventoryController {
 	}
 
 	private InventoryPageView toView(InventoryOverview overview) {
+		DateTimeFormatter batchDateFormat = DateTimeFormatter.ofPattern("dd/MM/yy");
+		Map<UUID, String> batchLabels = new HashMap<>();
+		overview.batches()
+			.forEach(batch -> batchLabels.put(batch.id(), batch.productName() + ", годен до "
+					+ batchDateFormat.format(batch.expiryDate())));
 		return new InventoryPageView(overview.today(),
 				overview.products()
 					.stream()
@@ -182,8 +189,9 @@ public class LayeredInventoryController {
 				overview.movements()
 					.stream()
 					.map(movement -> new InventoryPageView.MovementRow(movement.id(), movement.batchId(),
-							movement.productId(), movement.productName(), movement.kind(), movement.quantityDelta(),
-							movement.occurredAt(), movement.causeId()))
+							batchLabels.getOrDefault(movement.batchId(), movement.productName()), movement.productId(),
+							movement.productName(), movement.kind(), movement.quantityDelta(), movement.occurredAt(),
+							movement.causeId()))
 					.toList(),
 				overview.counts()
 					.stream()
@@ -191,6 +199,7 @@ public class LayeredInventoryController {
 							count.completedAt(), count.lines()
 								.stream()
 								.map(line -> new InventoryPageView.CountLineRow(line.id(), line.batchId(),
+										batchLabels.getOrDefault(line.batchId(), line.productName()),
 										line.productName(), line.snapshotQty(), line.countedQty(),
 										line.stockVersion(), line.delta()))
 								.toList()))

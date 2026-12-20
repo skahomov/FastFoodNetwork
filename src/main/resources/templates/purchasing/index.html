@@ -1,38 +1,23 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
 <head>
-    <title th:text="${section.title()} + ' — ' + ${arch.displayName()}">Закупки — FastFood Network</title>
+    <title>Закупки — FastFood Network</title>
 </head>
 <body>
-<main class="page">
-    <nav class="breadcrumbs" aria-label="Навигация">
-        <a th:href="${arch.path()}" th:text="${arch.displayName()}">Архитектура</a>
-        <span>/</span>
-        <span th:text="${section.title()}">Закупки</span>
-    </nav>
-
+<main class="page" id="main-content">
     <section class="page-head">
         <div>
-            <p class="eyebrow" th:text="${arch.styleName()} + ' · Purchasing'">Layered Architecture · Purchasing</p>
-            <h1 th:text="${section.title()}">Закупки</h1>
-            <p class="lead">
-                Черновик заказа поставщику, отправка, ответ поставщика, отгрузка, прибытие и приёмка.
-                Принятые строки создают поступление на склад в той же транзакции, отклонённые —
-                помечаются возвратом и не увеличивают запас.
-            </p>
-        </div>
-        <div class="status-badge">
-            <span>Жизненный цикл</span>
-            <strong>DRAFT → ARRIVED → ACCEPTED</strong>
+            <h1>Закупки</h1>
+            <p class="lead">Заказы поставщикам, поставка и приёмка. Принятые позиции сразу поступают на склад.</p>
         </div>
     </section>
 
-    <section class="section section--tight">
+    <section class="section section--first" data-region="purchasing-create">
         <div class="grid grid--2">
             <article class="card form-card">
-                <h3>Новый черновик заказа поставщику</h3>
-                <p class="muted">После отправки состав заказа фиксируется и больше не изменяется.</p>
-                <form method="post" th:action="${basePath + '/purchasing/orders'}" class="form-grid">
+                <h2>Новый заказ поставщику</h2>
+                <p class="muted">После отправки поставщику состав заказа изменить нельзя.</p>
+                <form method="post" th:action="${basePath + '/purchasing/orders'}" class="form-grid" data-ajax>
                     <label class="field field--wide">
                         <span>Поставщик</span>
                         <select name="supplierId" required>
@@ -48,23 +33,23 @@
                 </form>
             </article>
 
-            <article class="card form-card">
-                <h3>Справочник продуктов закупки</h3>
-                <p class="muted">Складская номенклатура и критический уровень из общего справочника.</p>
+            <article class="card">
+                <h2>Продукты для закупки</h2>
+                <p class="muted">Номенклатура и критический запас из справочника склада.</p>
                 <div class="table-wrap">
                     <table class="data-table data-table--compact">
                         <thead>
                         <tr>
                             <th>Продукт</th>
                             <th>Ед.</th>
-                            <th class="num">Критический уровень</th>
+                            <th class="num">Критический запас</th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr th:each="product : ${purchasing.products}">
                             <td th:text="${product.name}">Продукт</td>
-                            <td th:text="${product.unit}">kg</td>
-                            <td class="num" th:text="${#numbers.formatDecimal(product.criticalLevel, 1, 3)}">0</td>
+                            <td th:text="${fmt.unit(product.unit)}">кг</td>
+                            <td class="num" th:text="${fmt.qty(product.criticalLevel)}">0,00</td>
                         </tr>
                         </tbody>
                     </table>
@@ -74,47 +59,35 @@
     </section>
 
     <section class="section">
-        <div class="section__head">
+        <div class="section-head">
             <div>
-                <p class="eyebrow">Заказы поставщикам</p>
-                <h2>Все заказы и действия по статусам</h2>
+                <h2>Заказы поставщикам</h2>
+                <p class="section-note">Приёмка доступна для заказа, который прибыл на склад.</p>
             </div>
-            <p class="section__note">Приёмка доступна только для заказа в статусе ARRIVED и требует решения по каждой строке.</p>
         </div>
 
+        <div data-region="purchasing-orders" th:attr="data-fingerprint=${purchasing.orders.hashCode()}">
         <div class="empty-state" th:if="${#lists.isEmpty(purchasing.orders)}">
-            <div class="empty-state__icon">PO</div>
-            <h2>Заказов поставщикам пока нет</h2>
-            <p>Создайте первый черновик заказа, добавьте строки и отправьте его поставщику.</p>
+            <h3>Заказов поставщикам пока нет</h3>
+            <p>Создайте первый черновик, добавьте продукты и отправьте заказ поставщику.</p>
         </div>
 
         <div class="stack" th:unless="${#lists.isEmpty(purchasing.orders)}">
             <article class="card order-card" th:each="order : ${purchasing.orders}">
-                <div class="order-card__head">
+                <div class="card-head">
                     <div>
-                        <div class="order-card__title">
-                            <h3 th:text="${order.supplierName}">Поставщик</h3>
-                            <span class="badge" th:switch="${order.status}"
-                                  th:classappend="${order.status == 'REJECTED' or order.status == 'RETURNED' ? 'badge--danger' : (order.status == 'ACCEPTED' or order.status == 'ACCEPTED_WITH_RETURN' ? 'badge--success' : (order.status == 'DRAFT' or order.status == 'ARRIVED' ? 'badge--warn' : 'badge--info'))}">
-                                <span th:case="'DRAFT'">Черновик</span>
-                                <span th:case="'SENT'">Отправлен</span>
-                                <span th:case="'CONFIRMED'">Подтверждён</span>
-                                <span th:case="'REJECTED'">Отклонён</span>
-                                <span th:case="'SHIPPED'">Отгружен</span>
-                                <span th:case="'ARRIVED'">Прибыл</span>
-                                <span th:case="'ACCEPTED'">Принят</span>
-                                <span th:case="'ACCEPTED_WITH_RETURN'">Принят с возвратом</span>
-                                <span th:case="'RETURNED'">Возврат</span>
-                            </span>
+                        <div class="card-title">
+                            <h3>Закупка № <span th:text="${order.number}">1</span> · <span th:text="${order.supplierName}">Поставщик</span></h3>
+                            <span class="badge" th:classappend="${'badge--' + fmt.purchaseStatusClass(order.status)}"
+                                  th:text="${fmt.purchaseStatus(order.status)}">Черновик</span>
                         </div>
                         <p class="muted">
-                            Создан: <span th:text="${order.createdAt}">—</span>
-                            · Обновлён: <span th:text="${order.updatedAt}">—</span>
-                            · <span class="mono" th:text="${order.id}">id</span>
+                            Создан: <span th:text="${fmt.dateTime(order.createdAt)}">—</span>
+                            · обновлён: <span th:text="${fmt.dateTime(order.updatedAt)}">—</span>
                         </p>
                     </div>
-                    <div class="order-card__total">
-                        <span class="muted">Строк</span>
+                    <div class="order-total">
+                        <span class="muted">Позиций</span>
                         <strong th:text="${#lists.size(order.lines)}">0</strong>
                     </div>
                 </div>
@@ -126,36 +99,36 @@
                             <th>Продукт</th>
                             <th>Ед.</th>
                             <th class="num">Количество</th>
-                            <th>Строка</th>
+                            <th>Статус</th>
                             <th>Причина возврата</th>
-                            <th>Проверена</th>
+                            <th>Проверено</th>
                             <th th:if="${order.status == 'DRAFT'}"></th>
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="line : ${order.lines}">
+                        <tr th:each="line, lineStat : ${order.lines}">
                             <td>
                                 <strong th:text="${line.productName}">Продукт</strong>
-                                <div class="mono muted" th:text="${line.id}">line</div>
+                                <div class="cell-note">Позиция <span th:text="${lineStat.count}">1</span></div>
                             </td>
-                            <td th:text="${line.unit}">kg</td>
-                            <td class="num" th:text="${#numbers.formatDecimal(line.quantity, 1, 3)}">0</td>
+                            <td th:text="${fmt.unit(line.unit)}">кг</td>
+                            <td class="num" th:text="${fmt.qty(line.quantity) + ' ' + fmt.unit(line.unit)}">0,00</td>
                             <td>
-                                <span class="badge badge--muted" th:if="${line.status == 'NEW'}" th:text="${line.status}">NEW</span>
-                                <span class="badge badge--success" th:if="${line.status == 'ACCEPTED'}" th:text="${line.status}">ACCEPTED</span>
-                                <span class="badge badge--danger" th:if="${line.status == 'REJECTED'}" th:text="${line.status}">REJECTED</span>
+                                <span class="badge" th:classappend="${'badge--' + fmt.lineStatusClass(line.status)}"
+                                      th:text="${fmt.lineStatus(line.status)}">Новая</span>
                             </td>
                             <td th:text="${line.rejectionReason != null ? line.rejectionReason : '—'}">—</td>
-                            <td th:text="${line.inspectedAt != null ? line.inspectedAt : '—'}">—</td>
+                            <td th:text="${line.inspectedAt != null ? fmt.dateTime(line.inspectedAt) : '—'}">—</td>
                             <td th:if="${order.status == 'DRAFT'}">
                                 <form method="post"
-                                      th:action="${basePath + '/purchasing/orders/' + order.id + '/lines/' + line.id + '/remove'}">
+                                      th:action="${basePath + '/purchasing/orders/' + order.id + '/lines/' + line.id + '/remove'}"
+                                      data-ajax data-confirm="Удалить позицию из заказа?">
                                     <button class="btn btn--ghost btn--small" type="submit">Удалить</button>
                                 </form>
                             </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(order.lines)}">
-                            <td colspan="7" class="muted">В заказе пока нет строк. Добавьте продукт в черновике.</td>
+                            <td colspan="7" class="muted">В заказе пока нет позиций. Добавьте продукт в черновике.</td>
                         </tr>
                         </tbody>
                     </table>
@@ -163,58 +136,60 @@
 
                 <form th:if="${order.status == 'DRAFT'}" method="post"
                       th:action="${basePath + '/purchasing/orders/' + order.id + '/lines'}"
-                      class="inline-form order-card__line-form">
-                    <label class="field">
+                      class="inline-form order-line-form" data-ajax>
+                    <label class="field field--grow">
                         <span>Продукт</span>
                         <select name="productId" required>
                             <option value="">— выберите продукт —</option>
                             <option th:each="product : ${purchasing.products}"
                                     th:value="${product.id}"
-                                    th:text="${product.name + ' (' + product.unit + ')'}">Продукт</option>
+                                    th:text="${product.name + ' (' + fmt.unit(product.unit) + ')'}">Продукт</option>
                         </select>
                     </label>
-                    <label class="field field--narrow">
+                    <label class="field field--qty">
                         <span>Количество</span>
-                        <input type="number" name="quantity" min="0.001" step="0.001" value="1" required>
+                        <th:block th:replace="~{fragments/ui :: qty('quantity', 1, '0.01', 'Количество')}"></th:block>
                     </label>
-                    <button class="btn btn--ghost" type="submit">Добавить строку</button>
+                    <button class="btn btn--secondary" type="submit">Добавить позицию</button>
                 </form>
 
-                <div class="card-actions">
+                <div class="actions">
                     <form method="post" th:if="${order.status == 'DRAFT'}"
-                          th:action="${basePath + '/purchasing/orders/' + order.id + '/send'}">
+                          th:action="${basePath + '/purchasing/orders/' + order.id + '/send'}"
+                          data-ajax data-confirm="Отправить заказ поставщику? После отправки состав изменить нельзя.">
                         <button class="btn btn--primary" type="submit">Отправить поставщику</button>
                     </form>
                     <form method="post" th:if="${order.status == 'SENT'}"
-                          th:action="${basePath + '/purchasing/orders/' + order.id + '/confirm'}">
+                          th:action="${basePath + '/purchasing/orders/' + order.id + '/confirm'}" data-ajax>
                         <button class="btn btn--primary" type="submit">Подтвердить поставщиком</button>
                     </form>
                     <form method="post" th:if="${order.status == 'SENT' or order.status == 'CONFIRMED'}"
-                          th:action="${basePath + '/purchasing/orders/' + order.id + '/reject'}">
-                        <button class="btn btn--ghost" type="submit">Отказ поставщика</button>
+                          th:action="${basePath + '/purchasing/orders/' + order.id + '/reject'}"
+                          data-ajax data-confirm="Отклонить заказ поставщиком?">
+                        <button class="btn btn--secondary" type="submit">Отказ поставщика</button>
                     </form>
                     <form method="post" th:if="${order.status == 'CONFIRMED'}"
-                          th:action="${basePath + '/purchasing/orders/' + order.id + '/ship'}">
-                        <button class="btn btn--dark" type="submit">Зарегистрировать отгрузку</button>
+                          th:action="${basePath + '/purchasing/orders/' + order.id + '/ship'}" data-ajax>
+                        <button class="btn btn--primary" type="submit">Зарегистрировать отгрузку</button>
                     </form>
                     <form method="post" th:if="${order.status == 'SHIPPED'}"
-                          th:action="${basePath + '/purchasing/orders/' + order.id + '/arrive'}">
+                          th:action="${basePath + '/purchasing/orders/' + order.id + '/arrive'}" data-ajax>
                         <button class="btn btn--primary" type="submit">Зарегистрировать прибытие</button>
                     </form>
                 </div>
 
                 <form th:if="${order.status == 'ARRIVED'}" method="post"
                       th:action="${basePath + '/purchasing/orders/' + order.id + '/accept'}"
-                      class="inspection-form">
-                    <div class="inspection-form__head">
-                        <h4>Приёмка по строкам</h4>
-                        <p class="muted">Для принятой строки обязателен срок годности. Отклонённая строка уходит в возврат и не создаёт партию на складе.</p>
+                      class="inspection-form" data-ajax data-confirm="Завершить приёмку? Принятые позиции поступят на склад.">
+                    <div class="inspection-head">
+                        <h3>Приёмка по позициям</h3>
+                        <p class="muted">Для принятой позиции укажите срок годности. Отклонённая позиция уходит в возврат и не создаёт партию на складе.</p>
                     </div>
                     <div class="table-wrap">
                         <table class="data-table">
                             <thead>
                             <tr>
-                                <th>Продукт / строка</th>
+                                <th>Продукт</th>
                                 <th class="num">Количество</th>
                                 <th>Решение</th>
                                 <th>Срок годности</th>
@@ -222,37 +197,38 @@
                             </tr>
                             </thead>
                             <tbody>
-                            <tr th:each="line : ${order.lines}">
+                            <tr th:each="line, lineStat : ${order.lines}">
                                 <td>
                                     <input type="hidden" name="lineId" th:value="${line.id}">
                                     <strong th:text="${line.productName}">Продукт</strong>
-                                    <div class="mono muted" th:text="${line.id}">line</div>
+                                    <div class="cell-note">Позиция <span th:text="${lineStat.count}">1</span></div>
                                 </td>
-                                <td class="num" th:text="${#numbers.formatDecimal(line.quantity, 1, 3) + ' ' + line.unit}">0</td>
+                                <td class="num" th:text="${fmt.qty(line.quantity) + ' ' + fmt.unit(line.unit)}">0,00</td>
                                 <td>
-                                    <select name="decision" required>
+                                    <select class="input" name="decision" required>
                                         <option value="ACCEPTED">Принять</option>
                                         <option value="REJECTED">Отклонить (возврат)</option>
                                     </select>
                                 </td>
                                 <td>
-                                    <input type="date" name="expiryDate" aria-label="Срок годности">
+                                    <input class="input" type="date" name="expiryDate" aria-label="Срок годности">
                                 </td>
                                 <td>
-                                    <input type="text" name="rejectionReason" placeholder="необязательно" aria-label="Причина возврата">
+                                    <input class="input" type="text" name="rejectionReason" placeholder="Необязательно" aria-label="Причина возврата">
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(order.lines)}">
-                                <td colspan="5" class="muted">В заказе нет строк для приёмки.</td>
+                                <td colspan="5" class="muted">В заказе нет позиций для приёмки.</td>
                             </tr>
                             </tbody>
                         </table>
                     </div>
-                    <div class="card-actions">
+                    <div class="actions">
                         <button class="btn btn--primary" type="submit">Завершить приёмку</button>
                     </div>
                 </form>
             </article>
+        </div>
         </div>
     </section>
 </main>

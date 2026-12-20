@@ -1,52 +1,37 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
 <head>
-    <title th:text="${section.title()} + ' — ' + ${arch.displayName()}">Заказы — FastFood Network</title>
+    <title>Заказы — FastFood Network</title>
 </head>
 <body>
-<main class="page">
-    <nav class="breadcrumbs" aria-label="Навигация">
-        <a th:href="${arch.path()}" th:text="${arch.displayName()}">Архитектура</a>
-        <span>/</span>
-        <span th:text="${section.title()}">Заказы</span>
-    </nav>
-
+<main class="page" id="main-content">
     <section class="page-head">
         <div>
-            <p class="eyebrow" th:text="${arch.styleName()} + ' · Orders'">Layered Architecture · Orders</p>
-            <h1 th:text="${section.title()}">Заказы посетителей</h1>
-            <p class="lead">
-                Черновик, изменение состава, передача на кухню, приготовление и выдача.
-                Название и цена позиции фиксируются при передаче на кухню; после выдачи заказ
-                попадает в аналитику через outbox.
-            </p>
-        </div>
-        <div class="status-badge">
-            <span>Жизненный цикл</span>
-            <strong>DRAFT → READY → COMPLETED</strong>
+            <h1>Заказы</h1>
+            <p class="lead">Создайте заказ, добавьте блюда из меню и передайте его на кухню.</p>
         </div>
     </section>
 
-    <section class="section section--tight">
+    <section class="section section--first" data-region="orders-create">
         <div class="grid grid--2">
             <article class="card form-card">
-                <h3>Новый заказ</h3>
-                <p class="muted">Создайте черновик, добавьте позиции из меню и передайте заказ на кухню.</p>
-                <form method="post" th:action="${basePath + '/orders'}">
-                    <button class="btn btn--primary" type="submit">Создать черновик заказа</button>
+                <h2>Новый заказ</h2>
+                <p class="muted">После создания черновика добавьте в него позиции из меню.</p>
+                <form method="post" th:action="${basePath + '/orders'}" data-ajax>
+                    <button class="btn btn--primary" type="submit">Создать заказ</button>
                 </form>
-                <div class="card-actions">
-                    <a class="btn btn--ghost" th:href="${basePath + '/kitchen'}">Открыть кухонную доску →</a>
+                <div class="actions">
+                    <a class="btn btn--secondary" th:href="${basePath + '/kitchen'}">Открыть кухню</a>
                 </div>
             </article>
 
-            <article class="card form-card">
-                <h3>Меню</h3>
-                <p class="muted">Текущие названия и цены позиций меню. В черновике строки получают актуальные значения.</p>
+            <article class="card">
+                <h2>Меню</h2>
+                <p class="muted">Цены и названия фиксируются в заказе при передаче на кухню.</p>
                 <div class="menu-list">
                     <div class="menu-item" th:each="item : ${orders.menuItems}">
                         <span th:text="${item.name}">Блюдо</span>
-                        <strong th:text="${#numbers.formatDecimal(item.price, 1, 2) + ' ' + currency}">0,00 RUB</strong>
+                        <strong th:text="${fmt.money(item.price, currency)}">0,00 ₽</strong>
                     </div>
                 </div>
             </article>
@@ -54,46 +39,38 @@
     </section>
 
     <section class="section">
-        <div class="section__head">
+        <div class="section-head">
             <div>
-                <p class="eyebrow">Заказы</p>
                 <h2>Список заказов</h2>
+                <p class="section-note">Отменить заказ можно до начала приготовления.</p>
             </div>
-            <p class="section__note">Отмена разрешена в DRAFT и PLACED и запрещена после начала приготовления.</p>
         </div>
 
+        <div data-region="orders-list" th:attr="data-fingerprint=${orders.orders.hashCode()}">
         <div class="empty-state" th:if="${#lists.isEmpty(orders.orders)}">
-            <div class="empty-state__icon">OR</div>
-            <h2>Заказов пока нет</h2>
-            <p>Создайте черновик заказа, добавьте блюда из меню и передайте его на кухню.</p>
+            <h3>Заказов пока нет</h3>
+            <p>Создайте заказ, добавьте блюда из меню и передайте его на кухню.</p>
         </div>
 
         <div class="stack" th:unless="${#lists.isEmpty(orders.orders)}">
             <article class="card order-card" th:each="order : ${orders.orders}">
-                <div class="order-card__head">
+                <div class="card-head">
                     <div>
-                        <div class="order-card__title">
-                            <h3>Заказ <span class="mono" th:text="${#strings.substring(order.id.toString(), 0, 8)}">id</span></h3>
-                            <span class="badge" th:switch="${order.status}"
-                                  th:classappend="${order.status == 'COMPLETED' ? 'badge--success' : (order.status == 'CANCELLED' ? 'badge--danger' : (order.status == 'READY' ? 'badge--info' : (order.status == 'DRAFT' ? 'badge--warn' : 'badge--muted')))}">
-                                <span th:case="'DRAFT'">Черновик</span>
-                                <span th:case="'PLACED'">Передан на кухню</span>
-                                <span th:case="'IN_PREPARATION'">Готовится</span>
-                                <span th:case="'READY'">Готов к выдаче</span>
-                                <span th:case="'COMPLETED'">Выдан</span>
-                                <span th:case="'CANCELLED'">Отменён</span>
-                            </span>
+                        <div class="card-title">
+                            <h3>Заказ № <span th:text="${order.number}">1</span></h3>
+                            <span class="badge" th:classappend="${'badge--' + fmt.orderStatusClass(order.status)}"
+                                  th:text="${fmt.orderStatus(order.status)}">Черновик</span>
                         </div>
                         <p class="muted">
-                            Создан: <span th:text="${order.createdAt}">—</span>
-                            <span th:if="${order.placedAt != null}"> · передан: <span th:text="${order.placedAt}">—</span></span>
-                            <span th:if="${order.readyAt != null}"> · готов: <span th:text="${order.readyAt}">—</span></span>
-                            <span th:if="${order.completedAt != null}"> · выдан: <span th:text="${order.completedAt}">—</span></span>
+                            Создан: <span th:text="${fmt.dateTime(order.createdAt)}">—</span>
+                            <span th:if="${order.placedAt != null}"> · передан: <span th:text="${fmt.dateTime(order.placedAt)}">—</span></span>
+                            <span th:if="${order.readyAt != null}"> · готов: <span th:text="${fmt.dateTime(order.readyAt)}">—</span></span>
+                            <span th:if="${order.completedAt != null}"> · выдан: <span th:text="${fmt.dateTime(order.completedAt)}">—</span></span>
                         </p>
                     </div>
-                    <div class="order-card__total">
+                    <div class="order-total">
                         <span class="muted">Сумма</span>
-                        <strong th:text="${#numbers.formatDecimal(order.totalAmount, 1, 2) + ' ' + currency}">0,00 RUB</strong>
+                        <strong th:text="${fmt.money(order.totalAmount, currency)}">0,00 ₽</strong>
                     </div>
                 </div>
 
@@ -112,31 +89,32 @@
                         <tbody>
                         <tr th:each="line : ${order.lines}">
                             <td><strong th:text="${line.nameSnapshot}">Блюдо</strong></td>
-                            <td class="num" th:text="${#numbers.formatDecimal(line.priceSnapshot, 1, 2)}">0,00</td>
+                            <td class="num" th:text="${fmt.money(line.priceSnapshot, currency)}">0,00 ₽</td>
                             <td class="num">
                                 <form th:if="${order.status == 'DRAFT'}" method="post"
                                       th:action="${basePath + '/orders/' + order.id + '/lines/' + line.id + '/quantity'}"
-                                      class="inline-form inline-form--tight">
-                                    <input class="input-inline input-inline--qty" type="number" name="quantity"
+                                      class="inline-form inline-form--tight" data-ajax>
+                                    <input class="input input--qty" type="number" name="quantity"
                                            min="1" step="1" th:value="${line.quantity}" aria-label="Количество" required>
-                                    <button class="btn btn--ghost btn--small" type="submit">Изменить</button>
+                                    <button class="btn btn--secondary btn--small" type="submit">Сохранить</button>
                                 </form>
                                 <span th:unless="${order.status == 'DRAFT'}" th:text="${line.quantity}">1</span>
                             </td>
-                            <td class="num" th:text="${#numbers.formatDecimal(line.lineTotal, 1, 2)}">0,00</td>
+                            <td class="num" th:text="${fmt.money(line.lineTotal, currency)}">0,00 ₽</td>
                             <td>
-                                <span class="badge badge--success" th:if="${line.ready}">готова</span>
-                                <span class="badge badge--muted" th:unless="${line.ready}">ожидает</span>
+                                <span class="badge badge--success" th:if="${line.ready}">Готова</span>
+                                <span class="badge badge--muted" th:unless="${line.ready}">Ожидает</span>
                             </td>
                             <td th:if="${order.status == 'DRAFT'}">
                                 <form method="post"
-                                      th:action="${basePath + '/orders/' + order.id + '/lines/' + line.id + '/remove'}">
+                                      th:action="${basePath + '/orders/' + order.id + '/lines/' + line.id + '/remove'}"
+                                      data-ajax data-confirm="Удалить позицию из заказа?">
                                     <button class="btn btn--ghost btn--small" type="submit">Удалить</button>
                                 </form>
                             </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(order.lines)}">
-                            <td colspan="6" class="muted">В черновике пока нет позиций.</td>
+                            <td colspan="6" class="muted">В заказе пока нет позиций.</td>
                         </tr>
                         </tbody>
                     </table>
@@ -144,41 +122,45 @@
 
                 <form th:if="${order.status == 'DRAFT'}" method="post"
                       th:action="${basePath + '/orders/' + order.id + '/lines'}"
-                      class="inline-form order-card__line-form">
-                    <label class="field">
-                        <span>Позиция меню</span>
+                      class="inline-form order-line-form" data-ajax>
+                    <label class="field field--grow">
+                        <span>Блюдо</span>
                         <select name="menuItemId" required>
                             <option value="">— выберите блюдо —</option>
                             <option th:each="item : ${orders.menuItems}"
                                     th:value="${item.id}"
-                                    th:text="${item.name + ' · ' + #numbers.formatDecimal(item.price, 1, 2) + ' ' + currency}">Блюдо</option>
+                                    th:text="${item.name + ' · ' + fmt.money(item.price, currency)}">Блюдо</option>
                         </select>
                     </label>
-                    <label class="field field--narrow">
+                    <label class="field field--qty">
                         <span>Количество</span>
-                        <input type="number" name="quantity" min="1" step="1" value="1" required>
+                        <input class="input input--qty" type="number" name="quantity" min="1" step="1" value="1" required>
                     </label>
-                    <button class="btn btn--ghost" type="submit">Добавить позицию</button>
+                    <button class="btn btn--secondary" type="submit">Добавить позицию</button>
                 </form>
 
-                <div class="card-actions">
+                <div class="actions">
                     <form method="post" th:if="${order.status == 'DRAFT'}"
-                          th:action="${basePath + '/orders/' + order.id + '/place'}">
+                          th:action="${basePath + '/orders/' + order.id + '/place'}"
+                          data-ajax data-confirm="Передать заказ на кухню? Состав и цены будут зафиксированы.">
                         <button class="btn btn--primary" type="submit">Передать на кухню</button>
                     </form>
                     <form method="post" th:if="${order.status == 'DRAFT' or order.status == 'PLACED'}"
-                          th:action="${basePath + '/orders/' + order.id + '/cancel'}">
-                        <button class="btn btn--ghost" type="submit">Отменить заказ</button>
+                          th:action="${basePath + '/orders/' + order.id + '/cancel'}"
+                          data-ajax data-confirm="Отменить заказ?">
+                        <button class="btn btn--secondary" type="submit">Отменить заказ</button>
                     </form>
                     <form method="post" th:if="${order.status == 'READY'}"
-                          th:action="${basePath + '/orders/' + order.id + '/complete'}">
+                          th:action="${basePath + '/orders/' + order.id + '/complete'}"
+                          data-ajax>
                         <button class="btn btn--primary" type="submit">Выдать заказ</button>
                     </form>
-                    <a class="btn btn--ghost" th:if="${order.status == 'PLACED' or order.status == 'IN_PREPARATION' or order.status == 'READY'}"
-                       th:href="${basePath + '/kitchen'}">Кухонная доска →</a>
-                    <span class="muted" th:if="${order.status == 'IN_PREPARATION'}">Отмена запрещена после начала приготовления.</span>
+                    <a class="btn btn--secondary" th:if="${order.status == 'PLACED' or order.status == 'IN_PREPARATION' or order.status == 'READY'}"
+                       th:href="${basePath + '/kitchen'}">Кухня</a>
+                    <span class="muted" th:if="${order.status == 'IN_PREPARATION'}">Заказ готовится — отмена недоступна.</span>
                 </div>
             </article>
+        </div>
         </div>
     </section>
 </main>

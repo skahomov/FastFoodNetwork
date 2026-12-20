@@ -1,6 +1,8 @@
 package edu.ddd.cp.hexagonal.orders.adapter.in.web;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import edu.ddd.cp.hexagonal.orders.application.command.AddCustomerOrderLineCommand;
 import edu.ddd.cp.hexagonal.orders.application.command.ChangeCustomerOrderLineQuantityCommand;
@@ -166,23 +168,27 @@ public class HexagonalOrdersController {
 	}
 
 	private OrdersPageView toView(OrdersOverview overview) {
+		List<OrdersOverview.OrderRow> source = overview.orders();
+		int total = source.size();
+		List<OrdersPageView.OrderRow> orders = IntStream.range(0, total)
+			.mapToObj(index -> {
+				OrdersOverview.OrderRow order = source.get(index);
+				return new OrdersPageView.OrderRow(order.id(), total - index, order.status(), order.totalAmount(),
+						order.createdAt(), order.placedAt(), order.startedAt(), order.readyAt(), order.completedAt(),
+						order.lines()
+							.stream()
+							.map(line -> new OrdersPageView.LineRow(line.id(), line.menuItemId(),
+									line.nameSnapshot(), line.priceSnapshot(), line.quantity(), line.lineTotal(),
+									line.ready()))
+							.toList());
+			})
+			.toList();
 		return new OrdersPageView(
 				overview.menuItems()
 					.stream()
 					.map(item -> new OrdersPageView.MenuItemRow(item.id(), item.name(), item.price()))
 					.toList(),
-				overview.orders()
-					.stream()
-					.map(order -> new OrdersPageView.OrderRow(order.id(), order.status(), order.totalAmount(),
-							order.createdAt(), order.placedAt(), order.startedAt(), order.readyAt(),
-							order.completedAt(),
-							order.lines()
-								.stream()
-								.map(line -> new OrdersPageView.LineRow(line.id(), line.menuItemId(),
-										line.nameSnapshot(), line.priceSnapshot(), line.quantity(), line.lineTotal(),
-										line.ready()))
-								.toList()))
-					.toList());
+				orders);
 	}
 
 }

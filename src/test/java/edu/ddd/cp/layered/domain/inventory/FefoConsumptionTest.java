@@ -20,9 +20,9 @@ class FefoConsumptionTest {
 
 	@Test
 	void consumesEarliestExpiringBatchesFirstAndLeavesRemainderInSecondBatch() {
-		StockBatch first = batch("00000000-0000-0000-0000-000000000001", "3.000", TODAY.plusDays(2),
+		StockBatch first = batch("00000000-0000-0000-0000-000000000001", "3.00", TODAY.plusDays(2),
 				Instant.parse("2026-03-01T08:00:00Z"));
-		StockBatch second = batch("00000000-0000-0000-0000-000000000002", "4.000", TODAY.plusDays(5),
+		StockBatch second = batch("00000000-0000-0000-0000-000000000002", "4.00", TODAY.plusDays(5),
 				Instant.parse("2026-03-02T08:00:00Z"));
 
 		List<FefoConsumption.Allocation> allocations = FefoConsumption.consume(List.of(second, first),
@@ -32,15 +32,15 @@ class FefoConsumptionTest {
 		assertThat(second.getQuantityRemaining()).isEqualByComparingTo("2");
 		assertThat(allocations).extracting(FefoConsumption.Allocation::batchId, FefoConsumption.Allocation::quantity)
 			.containsExactly(
-					org.assertj.core.groups.Tuple.tuple(first.getId(), new BigDecimal("3.000")),
-					org.assertj.core.groups.Tuple.tuple(second.getId(), new BigDecimal("2.000")));
+					org.assertj.core.groups.Tuple.tuple(first.getId(), new BigDecimal("3.00")),
+					org.assertj.core.groups.Tuple.tuple(second.getId(), new BigDecimal("2.00")));
 	}
 
 	@Test
 	void usesReceiptInstantAndIdAsTieBreakersForEqualExpiryDates() {
-		StockBatch laterReceipt = batch("00000000-0000-0000-0000-000000000003", "2.000", TODAY.plusDays(3),
+		StockBatch laterReceipt = batch("00000000-0000-0000-0000-000000000003", "2.00", TODAY.plusDays(3),
 				Instant.parse("2026-03-02T08:00:00Z"));
-		StockBatch earlierReceipt = batch("00000000-0000-0000-0000-000000000004", "2.000", TODAY.plusDays(3),
+		StockBatch earlierReceipt = batch("00000000-0000-0000-0000-000000000004", "2.00", TODAY.plusDays(3),
 				Instant.parse("2026-03-01T08:00:00Z"));
 
 		FefoConsumption.consume(List.of(laterReceipt, earlierReceipt), new BigDecimal("1"), TODAY);
@@ -51,9 +51,9 @@ class FefoConsumptionTest {
 
 	@Test
 	void insufficientQuantityDoesNotChangeAnyBatch() {
-		StockBatch first = batch("00000000-0000-0000-0000-000000000001", "3.000", TODAY.plusDays(2),
+		StockBatch first = batch("00000000-0000-0000-0000-000000000001", "3.00", TODAY.plusDays(2),
 				Instant.parse("2026-03-01T08:00:00Z"));
-		StockBatch second = batch("00000000-0000-0000-0000-000000000002", "4.000", TODAY.plusDays(5),
+		StockBatch second = batch("00000000-0000-0000-0000-000000000002", "4.00", TODAY.plusDays(5),
 				Instant.parse("2026-03-02T08:00:00Z"));
 
 		assertThatThrownBy(() -> FefoConsumption.consume(List.of(first, second), new BigDecimal("8"), TODAY))
@@ -65,9 +65,9 @@ class FefoConsumptionTest {
 
 	@Test
 	void expiredBatchIsExcludedAndExpiryDayItselfIsStillUsable() {
-		StockBatch expiresToday = batch("00000000-0000-0000-0000-000000000001", "5.000", TODAY,
+		StockBatch expiresToday = batch("00000000-0000-0000-0000-000000000001", "5.00", TODAY,
 				Instant.parse("2026-03-01T08:00:00Z"));
-		StockBatch expiredYesterday = batch("00000000-0000-0000-0000-000000000002", "5.000", TODAY.minusDays(1),
+		StockBatch expiredYesterday = batch("00000000-0000-0000-0000-000000000002", "5.00", TODAY.minusDays(1),
 				Instant.parse("2026-02-01T08:00:00Z"));
 
 		FefoConsumption.consume(List.of(expiresToday, expiredYesterday), new BigDecimal("5"), TODAY);
@@ -76,14 +76,14 @@ class FefoConsumptionTest {
 		assertThat(expiredYesterday.getQuantityRemaining()).isEqualByComparingTo("5");
 
 		assertThatThrownBy(() -> FefoConsumption.consume(List.of(expiresToday, expiredYesterday),
-				new BigDecimal("0.001"), TODAY))
+				new BigDecimal("0.01"), TODAY))
 			.isInstanceOf(BusinessRuleException.class);
 		assertThat(expiredYesterday.getQuantityRemaining()).isEqualByComparingTo("5");
 	}
 
 	@Test
 	void rejectsNonPositiveQuantity() {
-		StockBatch batch = batch("00000000-0000-0000-0000-000000000001", "3.000", TODAY.plusDays(2),
+		StockBatch batch = batch("00000000-0000-0000-0000-000000000001", "3.00", TODAY.plusDays(2),
 				Instant.parse("2026-03-01T08:00:00Z"));
 
 		assertThatThrownBy(() -> FefoConsumption.consume(List.of(batch), BigDecimal.ZERO, TODAY))

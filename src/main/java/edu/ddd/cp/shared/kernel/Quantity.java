@@ -4,12 +4,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * Helpers for stock quantities stored as numeric(12,3). Quantities are exact
- * decimals with at most three fractional digits; binary floating point is never used.
+ * Helpers for stock quantities stored as numeric(12,2). Quantities are exact
+ * decimals with at most two fractional digits; binary floating point is never used.
  */
 public final class Quantity {
 
-	public static final int SCALE = 3;
+	public static final int SCALE = 2;
 	public static final BigDecimal ZERO = BigDecimal.ZERO.setScale(SCALE, RoundingMode.UNNECESSARY);
 
 	private Quantity() {

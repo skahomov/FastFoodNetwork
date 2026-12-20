@@ -39,7 +39,7 @@ class LowStockMonitorTest {
 		assertThat(alert.decisionComment()).isEqualTo("ждём поставку в пятницу");
 
 		Instant replenishedAt = NOW.plusSeconds(60);
-		List<StockAlert> closed = LowStockMonitor.evaluate(product, new BigDecimal("20.001"), alerts,
+		List<StockAlert> closed = LowStockMonitor.evaluate(product, new BigDecimal("20.01"), alerts,
 				replenishedAt);
 		assertThat(closed).containsExactly(alert);
 		assertThat(alert.status()).isEqualTo(AlertStatus.CLOSED);

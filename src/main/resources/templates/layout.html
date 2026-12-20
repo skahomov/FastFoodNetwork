@@ -4,64 +4,44 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:replace="${title}">FastFood Network</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
 </head>
 <body>
-<header class="topbar">
-    <div class="topbar__inner">
+<header class="site-header">
+    <div class="site-header__inner">
         <a class="brand" th:href="@{/}" href="/">
             <span class="brand__mark">FF</span>
-            <span class="brand__text">
-                <strong th:text="${restaurantName}">FastFood Network</strong>
-                <small>DDD course project</small>
-            </span>
+            <span class="brand__name" th:text="${restaurantName}">FastFood Network</span>
         </a>
 
-        <nav class="main-nav" th:if="${activeArch != null}" aria-label="Разделы">
+        <nav class="site-nav" aria-label="Разделы">
             <a th:each="s : ${navSections}"
-               th:href="${activeArch.sectionPath(s.slug())}"
-               th:classappend="${currentPath.equals(activeArch.sectionPath(s.slug()))} ? 'is-current' : ''"
+               th:href="${activeArch != null ? activeArch.sectionPath(s.slug()) : '/layered/' + s.slug()}"
+               th:classappend="${currentPath.equals(activeArch != null ? activeArch.sectionPath(s.slug()) : '/layered/' + s.slug())} ? 'is-active' : ''"
                th:text="${s.title()}">Раздел</a>
             <a th:href="@{/report/completed-orders}" href="/report/completed-orders"
-               th:classappend="${currentPath.startsWith('/report')} ? 'is-current' : ''">Отчёт</a>
+               th:classappend="${currentPath.startsWith('/report')} ? 'is-active' : ''">Отчёт</a>
         </nav>
-
-        <div class="arch-tabs" aria-label="Переключатель архитектур">
-            <a th:href="${layeredUrl}"
-               th:classappend="${activeArch != null and activeArch.slug() == 'layered'} ? 'is-active' : ''">Слоистая</a>
-            <a th:href="${hexagonalUrl}"
-               th:classappend="${activeArch != null and activeArch.slug() == 'hexagonal'} ? 'is-active' : ''">Гексагональная</a>
-        </div>
-    </div>
-
-    <div class="switch-strip" th:if="${switchUrl != null}">
-        <div class="switch-strip__inner">
-            <span>
-                Открыта реализация:
-                <strong th:text="${activeArch.displayName}">Слоистая</strong>
-                <em th:text="${activeArch.styleName}">Layered Architecture</em>
-            </span>
-            <a class="switch-btn" th:href="${switchUrl}" title="Открыть эту же страницу в другой архитектуре">
-                Переключить на <strong th:text="${switchArch.displayName}">Гексагональная</strong>
-            </a>
-        </div>
     </div>
 </header>
 
-<div class="flash-area" th:if="${successMessage != null or errorMessage != null}">
+<div class="flash-area" id="flash-area" aria-live="polite">
     <div class="flash flash--success" th:if="${successMessage != null}" th:text="${successMessage}">Успех</div>
     <div class="flash flash--error" th:if="${errorMessage != null}" th:text="${errorMessage}">Ошибка</div>
 </div>
 
-<main class="page" th:replace="${content}">
+<main class="page" id="main-content" th:replace="${content}">
     <p>Содержимое страницы</p>
 </main>
 
-<footer class="footer">
-    <div class="footer__inner">
-        <span th:text="${restaurantName} + ' · учебный проект по предметно-ориентированному проектированию'">FastFood Network</span>
+<footer class="site-footer">
+    <div class="site-footer__inner">
+        <span th:text="${restaurantName}">FastFood Network</span>
         <span>Часовой пояс ресторана: <strong th:text="${restaurantZone}">Europe/Moscow</strong></span>
     </div>
 </footer>
+
+<script th:src="@{/js/app.js}" src="/js/app.js" defer></script>
 </body>
 </html>

@@ -181,7 +181,7 @@ class AnalyticsFailureIT {
 		mockMvc.perform(post("/report/completed-orders/retry"))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/report/completed-orders"))
-			.andExpect(flash().attribute("errorMessage", containsString("Не удалось отправить")));
+			.andExpect(flash().attribute("errorMessage", containsString("Не все данные удалось обновить")));
 		assertThat(jdbcClient.sql("SELECT processed_at FROM analytics_outbox")
 			.query(Instant.class)
 			.optional()).isEmpty();

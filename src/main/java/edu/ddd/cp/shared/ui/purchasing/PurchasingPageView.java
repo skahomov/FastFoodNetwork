@@ -19,8 +19,8 @@ public record PurchasingPageView(List<SupplierRow> suppliers, List<ProductRow> p
 	public record ProductRow(UUID id, String name, String unit, BigDecimal criticalLevel) {
 	}
 
-	public record OrderRow(UUID id, UUID supplierId, String supplierName, String status, Instant createdAt,
-			Instant updatedAt, List<LineRow> lines) {
+	public record OrderRow(UUID id, int number, UUID supplierId, String supplierName, String status,
+			Instant createdAt, Instant updatedAt, List<LineRow> lines) {
 	}
 
 	public record LineRow(UUID id, UUID productId, String productName, String unit, BigDecimal quantity,

@@ -53,18 +53,18 @@ public class ReportController {
 			RelayResult result = outboxRelay.retryNow();
 			if (result.failed() > 0) {
 				redirectAttributes.addFlashAttribute("errorMessage",
-						"Не удалось отправить события: " + result.failed() + ". Они останутся в очереди для повтора.");
+						"Не все данные удалось обновить. Попробуйте повторить позже.");
 			}
 			else if (result.processed() == 0) {
-				redirectAttributes.addFlashAttribute("successMessage", "Очередь отправки пуста");
+				redirectAttributes.addFlashAttribute("successMessage", "Данные отчёта уже актуальны");
 			}
 			else {
-				redirectAttributes.addFlashAttribute("successMessage",
-						"События отправлены в ClickHouse: " + result.processed());
+				redirectAttributes.addFlashAttribute("successMessage", "Данные отчёта обновлены");
 			}
 		}
 		catch (RuntimeException ex) {
-			redirectAttributes.addFlashAttribute("errorMessage", "Не удалось выполнить повторную отправку: " + ex.getMessage());
+			redirectAttributes.addFlashAttribute("errorMessage",
+					"Не удалось обновить отчёт. Попробуйте повторить позже.");
 		}
 		return "redirect:/report/completed-orders";
 	}

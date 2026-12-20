@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<input th:fragment="qty(name, value, min, label)"
+       class="input qty-native"
+       type="number"
+       th:name="${name}"
+       th:value="${fmt.inputQty(value)}"
+       th:attr="min=${min}"
+       step="0.01"
+       inputmode="decimal"
+       required
+       data-qty-input
+       th:aria-label="${label}">
+
+</body>
+</html>

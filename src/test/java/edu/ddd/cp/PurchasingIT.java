@@ -112,7 +112,7 @@ class PurchasingIT {
 
 		mockMvc.perform(get(prefix + "/purchasing"))
 			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("Приёмка по строкам")));
+			.andExpect(content().string(containsString("Приёмка по позициям")));
 
 		// Acceptance requires a decision for every line and an expiry for accepted lines.
 		mockMvc

@@ -15,8 +15,8 @@ public record OrdersPageView(List<MenuItemRow> menuItems, List<OrderRow> orders)
 	public record MenuItemRow(UUID id, String name, BigDecimal price) {
 	}
 
-	public record OrderRow(UUID id, String status, BigDecimal totalAmount, Instant createdAt, Instant placedAt,
-			Instant startedAt, Instant readyAt, Instant completedAt, List<LineRow> lines) {
+	public record OrderRow(UUID id, int number, String status, BigDecimal totalAmount, Instant createdAt,
+			Instant placedAt, Instant startedAt, Instant readyAt, Instant completedAt, List<LineRow> lines) {
 	}
 
 	public record LineRow(UUID id, UUID menuItemId, String nameSnapshot, BigDecimal priceSnapshot, int quantity,

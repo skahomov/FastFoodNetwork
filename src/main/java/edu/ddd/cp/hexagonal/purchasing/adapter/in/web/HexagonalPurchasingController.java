@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import edu.ddd.cp.hexagonal.purchasing.application.command.AddPurchaseOrderLineCommand;
 import edu.ddd.cp.hexagonal.purchasing.application.command.CreatePurchaseOrderCommand;
@@ -223,6 +224,21 @@ public class HexagonalPurchasingController {
 	}
 
 	private PurchasingPageView toView(PurchasingOverview overview) {
+		List<PurchasingOverview.OrderRow> source = overview.orders();
+		int total = source.size();
+		List<PurchasingPageView.OrderRow> orderRows = IntStream.range(0, total)
+			.mapToObj(index -> {
+				PurchasingOverview.OrderRow order = source.get(index);
+				return new PurchasingPageView.OrderRow(order.id(), total - index, order.supplierId(),
+						order.supplierName(), order.status(), order.createdAt(), order.updatedAt(),
+						order.lines()
+							.stream()
+							.map(line -> new PurchasingPageView.LineRow(line.id(), line.productId(),
+									line.productName(), line.unit(), line.quantity(), line.status(),
+									line.rejectionReason(), line.inspectedAt()))
+							.toList());
+			})
+			.toList();
 		return new PurchasingPageView(
 				overview.suppliers()
 					.stream()
@@ -233,17 +249,7 @@ public class HexagonalPurchasingController {
 					.map(product -> new PurchasingPageView.ProductRow(product.id(), product.name(), product.unit(),
 							product.criticalLevel()))
 					.toList(),
-				overview.orders()
-					.stream()
-					.map(order -> new PurchasingPageView.OrderRow(order.id(), order.supplierId(),
-							order.supplierName(), order.status(), order.createdAt(), order.updatedAt(),
-							order.lines()
-								.stream()
-								.map(line -> new PurchasingPageView.LineRow(line.id(), line.productId(),
-										line.productName(), line.unit(), line.quantity(), line.status(),
-										line.rejectionReason(), line.inspectedAt()))
-								.toList()))
-					.toList());
+				orderRows);
 	}
 
 }

@@ -1,117 +1,51 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
 <head>
-    <title>FastFood Network — DDD course project</title>
+    <title>FastFood Network</title>
 </head>
 <body>
-<main class="page">
-    <section class="hero">
-        <div class="hero__content">
-            <p class="eyebrow">Курсовой проект · предметно-ориентированное проектирование</p>
+<main class="page" id="main-content">
+    <section class="page-head">
+        <div>
             <h1>FastFood Network</h1>
-            <p class="lead">
-                Одно веб-приложение с двумя независимыми реализациями предметной области:
-                слоистой и гексагональной. Общие данные, общий интерфейс и переключение архитектуры
-                прямо из шапки страницы.
-            </p>
-            <div class="hero__actions">
-                <a class="btn btn--primary" href="#architectures">Выбрать архитектуру</a>
-                <a class="btn btn--ghost" th:href="@{/report/completed-orders}" href="/report/completed-orders">Открыть отчёт</a>
-            </div>
-        </div>
-        <div class="hero__panel" aria-label="Состав MVP">
-            <p class="hero__panel-title">Обязательный объём</p>
-            <ul class="check-list">
-                <li>Purchasing — закупка, поставка, приёмка и возврат</li>
-                <li>Inventory — партии, FEFO, списание, инвентаризация</li>
-                <li>Orders — заказ посетителя, кухня, выдача, отмена</li>
-                <li>ClickHouse — отчёт по выданным заказам</li>
-            </ul>
+            <p class="lead">Склад, закупки, заказы и кухня в одном рабочем пространстве.</p>
         </div>
     </section>
 
-    <section id="architectures" class="section">
-        <div class="section__head">
-            <div>
-                <p class="eyebrow">Два способа организовать один и тот же домен</p>
-                <h2>Выберите архитектуру</h2>
-            </div>
-            <p class="section__note">Обе реализации работают с одной схемой PostgreSQL, поэтому состояние сохраняется при переключении.</p>
-        </div>
-
-        <div class="grid grid--2">
-            <article class="card arch-card">
-                <div class="arch-card__top">
-                    <span class="tag tag--navy">Layered Architecture</span>
-                    <span class="arch-card__code">/layered</span>
-                </div>
-                <h3>Слоистая архитектура</h3>
-                <p>Классическая вертикаль зависимостей: контроллеры, сервисы сценариев, репозитории и доменные сущности.</p>
-                <div class="flow" aria-label="Направление зависимостей">
-                    <span>web</span><i>→</i><span>application</span><i>→</i><span>infrastructure</span><i>→</i><span>domain</span>
-                </div>
-                <ul class="plain-list">
-                    <li>JPA-сущности живут в домене и содержат бизнес-правила.</li>
-                    <li>Сервис приёмки напрямую вызывает сервис склада в одной транзакции.</li>
-                    <li>Зависимости между слоями проверяются ArchUnit.</li>
-                </ul>
-                <a class="btn btn--primary btn--wide" th:href="${layeredUrl}" href="/layered">Открыть слоистую реализацию</a>
-            </article>
-
-            <article class="card arch-card">
-                <div class="arch-card__top">
-                    <span class="tag tag--warm">Ports &amp; Adapters</span>
-                    <span class="arch-card__code">/hexagonal</span>
-                </div>
-                <h3>Гексагональная архитектура</h3>
-                <p>Домен в центре, use cases работают через порты, а веб, БД и аналитика подключаются адаптерами.</p>
-                <div class="flow flow--hex" aria-label="Направление зависимостей">
-                    <span>adapter.in</span><i>→</i><span>application</span><i>→</i><span>domain</span><i>←</i><span>adapter.out</span>
-                </div>
-                <ul class="plain-list">
-                    <li>Домен не знает о Spring, JPA и веб-контроллерах.</li>
-                    <li>Выходные порты заменяются в тестах на in-memory реализации.</li>
-                    <li>Адаптер хранения отдельно маппит домен на общую схему БД.</li>
-                </ul>
-                <a class="btn btn--dark btn--wide" th:href="${hexagonalUrl}" href="/hexagonal">Открыть гексагональную реализацию</a>
-            </article>
+    <section class="section section--first">
+        <div class="grid grid--3">
+            <a class="card nav-card" th:href="@{/layered/inventory}">
+                <span class="nav-card__title">Склад</span>
+                <span class="nav-card__text">Остатки продуктов, партии, инвентаризация и журнал движений.</span>
+            </a>
+            <a class="card nav-card" th:href="@{/layered/purchasing}">
+                <span class="nav-card__title">Закупки</span>
+                <span class="nav-card__text">Заказы поставщикам, поставка и приёмка.</span>
+            </a>
+            <a class="card nav-card" th:href="@{/layered/orders}">
+                <span class="nav-card__title">Заказы</span>
+                <span class="nav-card__text">Черновики заказов, состав и передача на кухню.</span>
+            </a>
+            <a class="card nav-card" th:href="@{/layered/kitchen}">
+                <span class="nav-card__title">Кухня</span>
+                <span class="nav-card__text">Приготовление и готовность позиций.</span>
+            </a>
+            <a class="card nav-card" th:href="@{/report/completed-orders}">
+                <span class="nav-card__title">Отчёт</span>
+                <span class="nav-card__text">Количество и сумма выданных заказов за период.</span>
+            </a>
         </div>
     </section>
 
     <section class="section">
-        <div class="section__head">
+        <div class="card demo-panel">
             <div>
-                <p class="eyebrow">Этапы M0–M4</p>
-                <h2>Что реализовано в приложении</h2>
+                <h2>Режим демонстрации</h2>
+                <p class="muted">Для показа проекта доступны два варианта приложения с общими данными. На работу разделов выбор не влияет.</p>
             </div>
-        </div>
-        <div class="grid grid--4">
-            <article class="card mini-card" th:each="s : ${sections}">
-                <div class="mini-card__meta">
-                    <span class="tag tag--muted" th:text="${s.milestone}">M1</span>
-                    <span th:text="${s.contextName()}">Inventory</span>
-                </div>
-                <h3 th:text="${s.title()}">Склад</h3>
-                <p th:text="${s.description()}">Описание</p>
-            </article>
-        </div>
-    </section>
-
-    <section class="section">
-        <div class="callout">
-            <div>
-                <p class="eyebrow">Как переключаться</p>
-                <h2>Одна страница — две реализации</h2>
-                <p>
-                    На страницах разделов в шапке есть кнопка переключения. Она открывает тот же экран
-                    в другой архитектуре и сохраняет выбранные даты и фильтры. Отчёт по выданным заказам
-                    общий: его цифры поступают из ClickHouse независимо от того, какая реализация обработала заказ.
-                </p>
-            </div>
-            <div class="callout__steps">
-                <span><b>1</b> Создайте заказ или поставку в одном режиме</span>
-                <span><b>2</b> Переключите архитектуру в шапке</span>
-                <span><b>3</b> Продолжите работу с тем же состоянием</span>
+            <div class="actions">
+                <a class="btn btn--secondary" th:href="@{/layered/inventory}">Слоистая версия</a>
+                <a class="btn btn--secondary" th:href="@{/hexagonal/inventory}">Гексагональная версия</a>
             </div>
         </div>
     </section>

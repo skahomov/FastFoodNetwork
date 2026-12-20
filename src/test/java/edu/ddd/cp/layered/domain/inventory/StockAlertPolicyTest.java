@@ -38,7 +38,7 @@ class StockAlertPolicyTest {
 		assertThat(alert.getDecisionComment()).isEqualTo("ждём поставку в пятницу");
 
 		Instant replenishedAt = NOW.plusSeconds(60);
-		List<StockAlert> closed = StockAlertPolicy.evaluate(product, new BigDecimal("20.001"), alerts,
+		List<StockAlert> closed = StockAlertPolicy.evaluate(product, new BigDecimal("20.01"), alerts,
 				replenishedAt);
 		assertThat(closed).containsExactly(alert);
 		assertThat(alert.getStatus()).isEqualTo(AlertStatus.CLOSED);

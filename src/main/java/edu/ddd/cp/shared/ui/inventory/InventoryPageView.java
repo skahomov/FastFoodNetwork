@@ -24,15 +24,15 @@ public record InventoryPageView(LocalDate today, List<ProductRow> products, List
 			boolean expired, boolean available) {
 	}
 
-	public record MovementRow(UUID id, UUID batchId, UUID productId, String productName, String kind,
-			BigDecimal quantityDelta, Instant occurredAt, UUID causeId) {
+	public record MovementRow(UUID id, UUID batchId, String batchLabel, UUID productId, String productName,
+			String kind, BigDecimal quantityDelta, Instant occurredAt, UUID causeId) {
 	}
 
 	public record CountRow(UUID id, String status, Instant createdAt, Instant completedAt, List<CountLineRow> lines) {
 	}
 
-	public record CountLineRow(UUID id, UUID batchId, String productName, BigDecimal snapshotQty,
-			BigDecimal countedQty, int stockVersion, BigDecimal delta) {
+	public record CountLineRow(UUID id, UUID batchId, String batchLabel, String productName,
+			BigDecimal snapshotQty, BigDecimal countedQty, int stockVersion, BigDecimal delta) {
 	}
 
 	public record AlertRow(UUID id, UUID productId, String productName, String unit, String status, Instant openedAt,
